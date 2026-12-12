@@ -13,9 +13,10 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       NOVA_API_BASE_URL: ${{ vars.NOVA_API_BASE_URL }}
+      GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=120000"
     defaults:
       run:
         working-directory: android_app
@@ -45,16 +46,18 @@ jobs:
         run: flutter test
 
       - name: Build 32-bit and 64-bit release APKs
-        run: >-
-          flutter build apk --release --split-per-abi
-          --target-platform android-arm,android-arm64
-          --dart-define=NOVA_API_BASE_URL="$NOVA_API_BASE_URL"
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release --split-per-abi \
+              --target-platform android-arm,android-arm64 \
+              --dart-define=NOVA_API_BASE_URL="$NOVA_API_BASE_URL" && break
+            echo "Attempt $i failed, retrying in 30s..."
+            sleep 30
+          done
 
       - name: List APK files (debug)
         run: |
-          echo "=== Searching for APK files ==="
           find . -name "*.apk" -type f 2>/dev/null || true
-          echo "=== build/app/outputs ==="
           ls -R build/app/outputs 2>/dev/null || true
 
       - name: Upload APK artifacts
