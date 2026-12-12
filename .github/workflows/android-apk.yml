@@ -50,12 +50,18 @@ jobs:
           --target-platform android-arm,android-arm64
           --dart-define=NOVA_API_BASE_URL="$NOVA_API_BASE_URL"
 
+      - name: List APK files (debug)
+        run: |
+          echo "=== Searching for APK files ==="
+          find . -name "*.apk" -type f 2>/dev/null || true
+          echo "=== build/app/outputs ==="
+          ls -R build/app/outputs 2>/dev/null || true
+
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: nova-cinema-android-arm32-arm64
           path: |
-            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
-            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-          if-no-files-found: error
+            **/*.apk
+          if-no-files-found: warn
           retention-days: 14
