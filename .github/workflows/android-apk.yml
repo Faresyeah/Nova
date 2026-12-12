@@ -14,11 +14,11 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      NOVA_API_BASE_URL: ${{ vars.NOVA_API_BASE_URL }}
     defaults:
       run:
         working-directory: android_app
-    env:
-      NOVA_API_BASE_URL: ${{ vars.NOVA_API_BASE_URL }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -32,24 +32,12 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: 3.50.3
+          flutter-version: '3.24.0'
+          channel: 'stable'
           cache: true
-
-      - name: Generate Android platform files
-        run: |
-          if [ ! -d android ]; then
-            tmp_dir="$(mktemp -d)"
-            flutter create --platforms=android --org com.farescodex --project-name nova_cinema "$tmp_dir/nova_cinema"
-            cp -a "$tmp_dir/nova_cinema/android" ./android
-          fi
-          chmod +x android/gradlew
-          python3 tool/configure_android.py
 
       - name: Resolve packages
         run: flutter pub get
-
-      - name: Generate Android launcher icon
-        run: dart run flutter_launcher_icons
 
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -68,7 +56,7 @@ jobs:
         with:
           name: nova-cinema-android-arm32-arm64
           path: |
-            android_app/build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
-            android_app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           if-no-files-found: error
           retention-days: 14
